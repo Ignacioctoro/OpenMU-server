@@ -32,5 +32,6 @@ internal class CharacterAddMasterPointPacketHandlerPlugIn : ISubPacketHandlerPlu
     {
         AddMasterSkillPoint message = packet;
         await this._addMasterPointAction.AddMasterPointAsync(player, message.SkillId).ConfigureAwait(false);
+        await MasterTreeInfoHandlerPlugIn.SendAsync(player).ConfigureAwait(false);
     }
 }

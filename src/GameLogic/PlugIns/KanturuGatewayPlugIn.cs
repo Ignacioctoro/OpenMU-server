@@ -1,4 +1,4 @@
-﻿// <copyright file="KanturuGatewayPlugIn.cs" company="MUnique">
+// <copyright file="KanturuGatewayPlugIn.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -49,6 +49,17 @@ public class KanturuGatewayPlugIn : NpcTalkPlugInBase
     /// <param name="player">The player which requested the state info.</param>
     public static async ValueTask SendKanturuStateInfoAsync(Player player)
     {
+        if (await GetKanturuStateInfoAsync(player, prewarmTower: true).ConfigureAwait(false) is { } info)
+        {
+            await player.InvokeViewPlugInAsync<IKanturuEventViewPlugIn>(p =>
+                p.ShowStateInfoAsync(info.State, info.DetailState, info.CanEnter, info.UserCount, info.RemainTime))
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Reads the current Kanturu state without creating a tower instance unless requested by the gateway.</summary>
+    public static async ValueTask<KanturuDialogInfo?> GetKanturuStateInfoAsync(Player player, bool prewarmTower = false)
+    {
         var miniGameStartPlugIn = player.GameContext.PlugInManager
             .GetStrategy<MiniGameType, IPeriodicMiniGameStartPlugIn>(MiniGameType.Kanturu);
 
@@ -56,8 +67,7 @@ public class KanturuGatewayPlugIn : NpcTalkPlugInBase
 
         if (miniGameStartPlugIn is null || miniGameDefinition is null)
         {
-            // Event not configured — show nothing; the client won't open the dialog.
-            return;
+            return null;
         }
 
         // Always fetch the running context first so we can reflect the live event state
@@ -70,13 +80,9 @@ public class KanturuGatewayPlugIn : NpcTalkPlugInBase
             .GetDurationUntilNextStartAsync(player.GameContext, miniGameDefinition)
             .ConfigureAwait(false);
 
-        var info = GetRunningEventInfo(ctx, player.GameContext)
-            ?? GetOpenTowerInfo(player, miniGameDefinition)
+        return GetRunningEventInfo(ctx, player.GameContext)
+            ?? GetOpenTowerInfo(player, miniGameDefinition, prewarmTower)
             ?? GetLobbyOrCountdownInfo(timeUntilOpening);
-
-        await player.InvokeViewPlugInAsync<IKanturuEventViewPlugIn>(p =>
-            p.ShowStateInfoAsync(info.State, info.DetailState, info.CanEnter, info.UserCount, info.RemainTime))
-            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -138,7 +144,7 @@ public class KanturuGatewayPlugIn : NpcTalkPlugInBase
         return new KanturuDialogInfo(state, detailState, canEnter, kanturuCtx.PlayerCount, remainTime);
     }
 
-    private static KanturuDialogInfo? GetOpenTowerInfo(Player player, MiniGameDefinition miniGameDefinition)
+    private static KanturuDialogInfo? GetOpenTowerInfo(Player player, MiniGameDefinition miniGameDefinition, bool prewarmTower)
     {
         if (KanturuTowerWindow.GetOpenUntilUtc(player.GameContext) is not { } towerUntil || towerUntil <= DateTime.UtcNow)
         {
@@ -150,7 +156,7 @@ public class KanturuGatewayPlugIn : NpcTalkPlugInBase
         // Only prewarm when no instance exists or is being created yet: the entry
         // recreates a stale one itself, and every dialog refresh would otherwise
         // dispose and recreate the map again.
-        if (player.GameContext.MiniGames.TryGetRunningMiniGame(miniGameDefinition, null) is null)
+        if (prewarmTower && player.GameContext.MiniGames.TryGetRunningMiniGame(miniGameDefinition, null) is null)
         {
             PrewarmTowerGame(player, miniGameDefinition);
         }
@@ -183,5 +189,6 @@ public class KanturuGatewayPlugIn : NpcTalkPlugInBase
         _ = Task.Run(() => KanturuTowerEntry.EnsureTowerGameAsync(player, miniGameDefinition).AsTask());
     }
 
-    private readonly record struct KanturuDialogInfo(KanturuState State, byte DetailState, bool CanEnter, int UserCount, TimeSpan RemainTime);
+    /// <summary>State, entry availability, player count and remaining time reported for Kanturu.</summary>
+    public readonly record struct KanturuDialogInfo(KanturuState State, byte DetailState, bool CanEnter, int UserCount, TimeSpan RemainTime);
 }

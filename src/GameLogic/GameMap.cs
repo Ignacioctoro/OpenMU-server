@@ -103,6 +103,11 @@ public class GameMap
         return result;
     }
 
+    /// <summary>Determines whether a naturally spawned monster of the specified type is alive on the map.</summary>
+    public bool HasLivingMonster(short monsterNumber) =>
+        this._objectsInMap.Values.Any(obj => obj is Monster { IsAlive: true, SummonedBy: null } monster
+            && monster.Definition.Number == monsterNumber);
+
     /// <summary>
     /// Gets the players which are currently on this map.
     /// </summary>

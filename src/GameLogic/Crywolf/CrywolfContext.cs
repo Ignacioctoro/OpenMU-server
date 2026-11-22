@@ -938,7 +938,7 @@ public sealed class CrywolfContext : IEventStateProvider, IDisposable
     /// <summary>
     /// Gets the shield of the statue in percent, which is the health of the elves of the contracted altars, and the states of the altars.
     /// </summary>
-    private (int ShieldPercentage, IReadOnlyList<byte> AltarStates) GetStatueAndAltarInfo()
+    public (int ShieldPercentage, IReadOnlyList<byte> AltarStates) GetStatueAndAltarInfo()
     {
         double health = 0;
         double maximumHealth = 0;
