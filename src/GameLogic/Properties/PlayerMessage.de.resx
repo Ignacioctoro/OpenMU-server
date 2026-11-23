@@ -219,6 +219,9 @@
   <data name="NoKalimaGateOnEventMap" xml:space="preserve">
     <value>Auf einer Event-Karte kann kein Kalima-Tor erstellt werden.</value>
   </data>
+  <data name="NoKalimaGateInKalima" xml:space="preserve">
+    <value>In Kalima kann kein Kalima-Tor erstellt werden.</value>
+  </data>
   <data name="NoKalimaGateInSafezone" xml:space="preserve">
     <value>In der sicheren Zone kann kein Kalima-Tor erstellt werden.</value>
   </data>
@@ -477,6 +480,9 @@
   <data name="PickupLimitReached" xml:space="preserve">
     <value>Limit für '{0}' erreicht.</value>
   </data>
+  <data name="MoneyPickupLimitReached" xml:space="preserve">
+    <value>Sie können nicht mehr Zen tragen.</value>
+  </data>
   <data name="NotEnoughMoneyToEnter" xml:space="preserve">
     <value>Nicht genug Zen, um {0} zu betreten.</value>
   </data>
@@ -635,6 +641,9 @@
   </data>
   <data name="MissingMapRequirement" xml:space="preserve">
     <value>Fehlende Voraussetzung zum Betreten der Karte: {0}</value>
+  </data>
+  <data name="MissingWarpRequirement" xml:space="preserve">
+    <value>Fehlende Voraussetzung für diesen Warp: {0}</value>
   </data>
   <data name="UnexpectedErrorDuringClosingTrade" xml:space="preserve">
     <value>Beim Abschließen des Handels ist ein unerwarteter Fehler aufgetreten.</value>
@@ -984,5 +993,80 @@ Inventarerweiterungen: {18}</value>
   </data>
   <data name="PlayerShopPriceListEntryWithoutPrice" xml:space="preserve">
     <value>#{0} {1} - kein Preis</value>
+  </data>
+  <data name="ItemBoxRequiresLevel" xml:space="preserve">
+    <value>Du musst Level {0} sein, um diese Box zu öffnen.</value>
+  </data>
+  <data name="DiscordLinkCode" xml:space="preserve">
+    <value>Dein Code zum Verknüpfen mit Discord ist {0}. Wähle in Discord den Befehl /link des Bots aus der Liste und gib den Code innerhalb von {1} Minuten ein.</value>
+  </data>
+  <data name="DiscordLinked" xml:space="preserve">
+    <value>Dein Konto ist mit dem Discord-Benutzer {0} verknüpft, der als {1} erscheint. Mit /discord unlink entfernst du die Verknüpfung.</value>
+  </data>
+  <data name="DiscordNotLinked" xml:space="preserve">
+    <value>Dein Konto ist nicht mit Discord verknüpft. Mit /discord link erhältst du einen Code zum Verknüpfen.</value>
+  </data>
+  <data name="DiscordUnlinked" xml:space="preserve">
+    <value>Dein Konto ist nicht mehr mit Discord verknüpft.</value>
+  </data>
+  <data name="WorldChatMessage" xml:space="preserve">
+    <value>[Welt] {0}: {1}</value>
+  </data>
+  <data name="GuildChatMirrored" xml:space="preserve">
+    <value>Der Chat deiner Gilde wird nach Discord gespiegelt. Mitglieder, die ihren Discord-Benutzer verknüpft haben, können ihn dort lesen und schreiben.</value>
+  </data>
+  <data name="AllianceChatMirrored" xml:space="preserve">
+    <value>Der Chat deiner Allianz wird nach Discord gespiegelt. Mitglieder, die ihren Discord-Benutzer verknüpft haben, können ihn dort lesen und schreiben.</value>
+  </data>
+  <data name="DiscordNotifications" xml:space="preserve">
+    <value>Direktnachrichten in Discord über: {0}. Mit /discord notify login, letter oder friend schaltest du sie ein oder aus.</value>
+  </data>
+  <data name="MapIsNotActive" xml:space="preserve">
+    <value>Diese Karte ist nicht verfügbar.</value>
+  </data>
+  <data name="WarpOnlyForGameMasters" xml:space="preserve">
+    <value>Dieser Warp ist nur für Game Master verfügbar.</value>
+  </data>
+  <data name="ItemCantBeUsedOnThisMap" xml:space="preserve">
+    <value>Dieser Gegenstand kann auf dieser Karte nicht benutzt werden.</value>
+  </data>
+  <data name="ItemsWaitForSpace" xml:space="preserve">
+    <value>{0} Gegenstand/Gegenstände warten auf Platz in Ihrem Inventar. Sie werden hineingelegt, sobald sie passen:</value>
+  </data>
+  <data name="NoWaitingItems" xml:space="preserve">
+    <value>Keine Gegenstände warten auf Platz in Ihrem Inventar.</value>
+  </data>
+  <data name="WaitingItemDelivered" xml:space="preserve">
+    <value>{0} wurde in Ihr Inventar gelegt.</value>
+  </data>
+  <data name="MoreWaitingItems" xml:space="preserve">
+    <value>... und {0} weitere. /waiting listet weitere auf.</value>
+  </data>
+  <data name="CantDeleteCharacterWithWaitingItems" xml:space="preserve">
+    <value>Ein Charakter, für den Gegenstände auf Platz im Inventar warten, kann nicht gelöscht werden. Betreten Sie zuerst mit ihm das Spiel und schaffen Sie Platz.</value>
+  </data>
+  <data name="MoreWaitingItemsNotNamed" xml:space="preserve">
+    <value>... und {0} weitere.</value>
+  </data>
+  <data name="CantDeleteCharacterWithUndeliverableWaitingItems" xml:space="preserve">
+    <value>Ein Charakter, für den Gegenstände warten, deren Gegenstandsart es nicht mehr gibt, kann nicht gelöscht werden. Bitte wenden Sie sich an einen Admin.</value>
+  </data>
+  <data name="ItemHasExpired" xml:space="preserve">
+    <value>{0} ist abgelaufen.</value>
+  </data>
+  <data name="TimeLimitedItemCannotBeMixed" xml:space="preserve">
+    <value>Ein zeitlich begrenzter Gegenstand kann hier nicht verwendet werden.</value>
+  </data>
+  <data name="QuestZenLimitReached" xml:space="preserve">
+    <value>Sie haben Ihr Zen-Limit erreicht. Die Quest kann nicht abgeschlossen werden.</value>
+  </data>
+  <data name="SameItemAlreadyInUse" xml:space="preserve">
+    <value>Ein Gegenstand der gleichen Art wird bereits benutzt. Beende zuerst dessen Benutzung und versuche es dann erneut.</value>
+  </data>
+  <data name="LordsMixOnlyForCastleOwner" xml:space="preserve">
+    <value>Nur der Gildenmeister der Gilde, der die Burg gehört, kann den Lord's Mix verwenden.</value>
+  </data>
+  <data name="LordsMixLimitReached" xml:space="preserve">
+    <value>Das Limit des Lord's Mix ist erreicht; er kann im nächsten Zeitraum wieder verwendet werden.</value>
   </data>
 </root>

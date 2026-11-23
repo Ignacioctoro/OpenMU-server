@@ -277,6 +277,21 @@ database. See [Architecture](../docs-website/docs/development/architecture.md).
   separate processes. When you change such an interface, update the
   [`Dapr`](../src/Dapr) glue with it.
 
+### Admin operations and agents
+
+Implement new admin functionality in the UI independent
+`MUnique.OpenMU.Web.AdminPanel.Operations` layer; Razor pages and REST controllers
+call that layer. Expose every operation through an MCP tool with a description,
+a minimum role and read-only, destructive and idempotent annotations. Link the
+tool with `[ExposesOperation(typeof(Service), nameof(Service.OperationAsync))]`,
+or mark the operation `[NotExposedToAgents("reason")]` when it has no useful agent
+equivalent, such as a graphical editor. Update the tool in the same change when
+an operation's parameters or meaning change. The parity and tool schema tests in
+`MUnique.OpenMU.Web.Tests/Mcp` enforce this for operations in the new layer.
+Existing UI-bound operations are migrated one area at a time; this rule does not
+require a retroactive rewrite. Phase one exposes only reads: adding write tools
+also requires the authorization, audit and preview safeguards of issue #1257.
+
 ## 8. Extend through the existing seam
 
 Before adding a special case to shared code, look for the extension point that
@@ -368,9 +383,13 @@ Text a player can see is localized. Don't put English strings in the code.
 The project uses [StyleCop.Analyzers](https://www.nuget.org/packages/StyleCop.Analyzers/)
 and the Visual Studio threading analyzers, configured in
 [`src/Directory.Build.props`](../src/Directory.Build.props) and
-[`src/.editorconfig`](../src/.editorconfig). **A change should not add warnings.**
-Fix the finding rather than suppressing it; if a suppression is genuinely right,
-explain why in a comment.
+[`src/.editorconfig`](../src/.editorconfig). **A change must not introduce any
+new build warnings — including analyzer warnings (SA, CA, CS, VSTHRD, etc.).**
+Build the solution (`dotnet build src/MUnique.OpenMU.sln`) after your change and
+verify the warning count did not increase. Fix every finding rather than
+suppressing it; if a suppression is genuinely right, explain why in a comment.
+Do not ignore, defer, or `#pragma warning disable` a warning without
+justification.
 
 StyleCop already enforces the copyright file header, the `using` directives
 after the file-scoped namespace, the `this.` prefix, XML documentation on exposed
@@ -402,7 +421,11 @@ pull request what you ran.
 
 * `dotnet test` for the affected projects under [`tests`](../tests). There is a
   project per area; find the existing tests that cover what you touched and run
-  them — they catch more than a fresh test written to pass.
+  them — they catch more than a fresh test written to pass. Build once, then
+  run the test projects with `--no-build` as long as the code didn't change in
+  between; every plain `dotnet test` repeats the build. Use the same
+  configuration for both, and build again after any code change (see
+  [`AGENTS.md`](../AGENTS.md#building-and-running-tests)).
 * Configuration data changes: `MUnique.OpenMU.Persistence.Initialization.Tests`,
   which runs the data initialization in memory — no database needed — and
   holds the per-feature data tests (see rule 4). The variant against a real

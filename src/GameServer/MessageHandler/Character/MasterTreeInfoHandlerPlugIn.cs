@@ -43,7 +43,7 @@ internal sealed class MasterTreeInfoHandlerPlugIn : ISubPacketHandlerPlugIn
                 var requirements = definition.RequiredMasterSkills.Select(required => new
                 {
                     SkillId = (int)required.Number,
-                    Name = required.Name.ToString(),
+                    Name = required.Name.GetTranslation(player.Culture) ?? string.Empty,
                     Level = required.MasterDefinition is null ? 1 : 10,
                     Met = required.MasterDefinition is null
                         ? player.SkillList?.ContainsSkill((ushort)required.Number) == true
@@ -59,8 +59,8 @@ internal sealed class MasterTreeInfoHandlerPlugIn : ISubPacketHandlerPlugIn
                 {
                     Index = (int)index,
                     SkillId = (int)skill.Number,
-                    Name = skill.Name.ToString(),
-                    Root = definition.Root?.Name.ToString() ?? string.Empty,
+                    Name = skill.Name.GetTranslation(player.Culture) ?? string.Empty,
+                    Root = definition.Root?.Name.GetTranslation(player.Culture) ?? string.Empty,
                     Rank = (int)definition.Rank,
                     Maximum = (int)definition.MaximumLevel,
                     Cost = (int)cost,

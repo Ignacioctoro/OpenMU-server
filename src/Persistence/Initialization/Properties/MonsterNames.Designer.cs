@@ -1008,10 +1008,10 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
             }
         }
 
-        /// <summary>Gets IllusionOfKundun7 from the configuration name resources.</summary>
-        public static string IllusionOfKundun7 {
+        /// <summary>Gets Kundun from the configuration name resources.</summary>
+        public static string Kundun {
             get {
-                return ResourceManager.GetString("IllusionOfKundun7", resourceCulture);
+                return ResourceManager.GetString("Kundun", resourceCulture);
             }
         }
 
@@ -3308,6 +3308,13 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         public static string Balgass {
             get {
                 return ResourceManager.GetString("Balgass", resourceCulture);
+            }
+        }
+
+        /// <summary>Gets IllusionSorcererSpirit from the configuration name resources.</summary>
+        public static string IllusionSorcererSpirit {
+            get {
+                return ResourceManager.GetString("IllusionSorcererSpirit", resourceCulture);
             }
         }
     }

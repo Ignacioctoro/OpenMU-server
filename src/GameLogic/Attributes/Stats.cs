@@ -128,6 +128,12 @@ public class Stats
     public static AttributeDefinition BonusExperienceRate { get; } = new(new Guid("D48A9D05-533A-4556-9FC3-F71C8BEC4B8E"), "Bonus Experience Rate", "The bonus experience rate which is added to the base experience rate multiplier.");
 
     /// <summary>
+    /// Gets the experience rate which is added while the player is in Vulcanus, e.g. by the Gladiator's Honor.
+    /// </summary>
+    /// <remarks>The experience is multiplied by one plus this rate by the <c>VulcanusExperiencePlugIn</c>.</remarks>
+    public static AttributeDefinition VulcanusExperienceRate { get; } = new(new Guid("199015AC-3139-4E6B-A7C0-5439DD4F7052"), "Vulcanus Experience Rate", "The experience rate which is added while the player is in Vulcanus.");
+
+    /// <summary>
     /// Gets the master level definition.
     /// </summary>
     public static AttributeDefinition MasterLevel { get; } = new(new Guid("70CD8C10-391A-4C51-9AA4-A854600E3A9F"), "Master Level", "The level of the character.");
@@ -158,9 +164,32 @@ public class Stats
     public static AttributeDefinition TotalRegisteredRenas { get; } = new(new Guid("56C2D3B4-4F5A-6B7C-8D9E-0F1A2B3C4D5E"), "Total Registered Renas", "Total registered items (all-time counter)");
 
     /// <summary>
+    /// Gets the attribute definition of the count of the lucky coins which a character registered at the NPC Delgado.
+    /// </summary>
+    public static AttributeDefinition RegisteredLuckyCoins { get; } = new(new Guid("7D4A0CDF-124F-4CFF-89FF-357A2001B041"), "Registered Lucky Coins", "The count of the lucky coins which were registered at the NPC Delgado.");
+
+    /// <summary>
     /// Gets the zen amount rate attribute definition.
     /// </summary>
     public static AttributeDefinition MoneyAmountRate { get; } = new(new Guid("D84D1A5C-3A56-4CB9-8DD4-158AFD4D1EDB"), "Money Drop Amount Rate", "Defines a multiplier for the amount of a money drop.");
+
+    /// <summary>
+    /// Gets the bonus item drop rate attribute definition. It raises the chances of the drop item groups
+    /// of a killed monster which drop items, e.g. by 0.5 for 50 % more item drops.
+    /// </summary>
+    public static AttributeDefinition BonusItemDropRate { get; } = new(new Guid("EEDAFF4A-E9AA-4D28-B07C-A9120434DF97"), "Bonus Item Drop Rate", "The bonus which is added to the item drop rate multiplier of 1.0, e.g. 0.5 for 50 % more item drops. It's increased by seals.");
+
+    /// <summary>
+    /// Gets the death penalty protection attribute definition. If it's greater than 0, the player keeps its
+    /// experience and money when it's killed by a monster, e.g. by the Talisman of Guardian.
+    /// </summary>
+    public static AttributeDefinition DeathPenaltyProtection { get; } = new(new Guid("3CA30A73-E8C8-4201-9703-FB46E31E7FBD"), "Death Penalty Protection", "If it's greater than 0, the player doesn't lose experience or money when it's killed by a monster. It's set by the Talisman of Guardian.");
+
+    /// <summary>
+    /// Gets the item durability protection attribute definition. If it's greater than 0, the equipped items
+    /// of the player, except pets, don't lose durability, e.g. by the Talisman of Item Protection.
+    /// </summary>
+    public static AttributeDefinition ItemDurabilityProtection { get; } = new(new Guid("7232B55F-9680-41F7-98AC-3172E66FCABE"), "Item Durability Protection", "If it's greater than 0, the equipped items of the player, except pets, don't lose durability. It's set by the Talisman of Item Protection.");
 
     /// <summary>
     /// Gets the current health attribute definition.
@@ -269,7 +298,7 @@ public class Stats
     /// <see cref="AggregateType.Multiplicate"/> values include:
     ///     Double wield halving (averaging).
     /// <see cref="AggregateType.AddFinal"/> values include:
-    ///     Excellent lvl/20 option (pendant); wings damage option; harmony damage (min and max) option; gold fenrir damage bonus; <see cref="BaseDamageBonus"/>.
+    ///     Excellent lvl/20 option (pendant); wings damage option; harmony damage (min and max) option; gold fenrir damage bonus; <see cref="BaseDamageBonus"/>; Scroll of Wrath.
     /// </remarks>
     public static AttributeDefinition PhysicalBaseDmg { get; } = new(new Guid("DD1E13E4-BFFD-45B5-9B91-9080710324B2"), "Physical Base Damage (min and max)", string.Empty);
 
@@ -510,6 +539,12 @@ public class Stats
     public static AttributeDefinition IsTwoHandedWeaponEquipped { get; } = new(new Guid("7426781F-CD87-4F2B-8B03-9447B670C632"), "Is Two-Handed Weapon Equipped", string.Empty);
 
     /// <summary>
+    /// Gets the crystal sword ice chance.
+    /// </summary>
+    /// <remarks>On every attack, the ice skill may replace that hit by this chance.</remarks>
+    public static AttributeDefinition CrystalSwordIceChance { get; } = new(new Guid("A1B2C3D4-E5F6-47A8-B9C0-D1E2F3A4B5C6"), "Crystal Sword Ice Chance", string.Empty);
+
+    /// <summary>
     /// Gets the is a bow equipped.
     /// </summary>
     public static AttributeDefinition IsBowEquipped { get; } = new(new Guid("8B1135B7-C323-4822-9B98-1A56C802BB6A"), "Is Bow Equipped", string.Empty);
@@ -537,8 +572,29 @@ public class Stats
     /// <summary>
     /// Gets the extra projectiles attribute definition.
     /// </summary>
-    /// <remarks>Can be increased by equipping certain (cross)bows and/or unlocking triple shot mastery.</remarks>
-    public static AttributeDefinition ExtraProjectiles { get; } = new(new Guid("B9E4F3C2-A1D5-4B8E-7F2C-6D3A9E1F5C8B"), "Extra Projectiles", "The number of extra projectiles shot with triple shot skill.");
+    /// <remarks>
+    /// A generic pool which is increased by equipping certain (cross)bows. It applies to
+    /// every multi-projectile skill which opts in through its <see cref="SkillExtraProjectiles"/>.
+    /// </remarks>
+    public static AttributeDefinition ExtraProjectiles { get; } = new(new Guid("B9E4F3C2-A1D5-4B8E-7F2C-6D3A9E1F5C8B"), "Extra Projectiles", "The number of extra projectiles which is added to every multi-projectile skill which uses them.");
+
+    /// <summary>
+    /// Gets the triple shot mastery's extra projectiles attribute definition.
+    /// </summary>
+    /// <remarks>
+    /// A skill-exclusive source which is fed by the passive power-up of the triple shot mastery.
+    /// Only the triple shot skill uses it, so it doesn't leak into other multi-projectile skills.
+    /// </remarks>
+    public static AttributeDefinition TripleShotExtraProjectiles { get; } = new(new Guid("7F3B9C21-4A6E-4D8B-9F1C-2E5A7D9B3C64"), "Triple Shot Extra Projectiles", "The number of extra projectiles granted by the triple shot mastery.");
+
+    /// <summary>
+    /// Gets the extra projectiles attribute definition of a skill.
+    /// </summary>
+    /// <remarks>
+    /// The number of extra projectiles which a multi-projectile skill actually shoots.
+    /// It is composed per skill from the pools it uses, see <see cref="Skill.AttributeRelationships"/>.
+    /// </remarks>
+    public static AttributeDefinition SkillExtraProjectiles { get; } = new(new Guid("C4D8E2A6-1B5F-4E9C-8A3D-6F2B7C4E1A95"), "Skill Extra Projectiles", "The number of extra projectiles which a multi-projectile skill actually shoots.");
 
     /// <summary>
     /// Gets elf's melee attack mode attribute definition.
@@ -1045,37 +1101,37 @@ public class Stats
     public static AttributeDefinition IsBleeding { get; } = new(new Guid("BD5C685D-C360-4CC5-A43E-46644AD61F09"), "Is bleeding", "The player is damaged every second for a while.");
 
     /// <summary>
-    /// Gets the ice resistance attribute definition. Value range from 0 to 1.
+    /// Gets the ice resistance attribute definition. Whole numbers from 0 to 255, where 255 means immunity.
     /// </summary>
     public static AttributeDefinition IceResistance { get; } = new(new Guid("47235C36-41BB-44B4-8823-6FC415709F59"), "Ice Resistance", string.Empty);
 
     /// <summary>
-    /// Gets the fire resistance attribute definition. Value range from 0 to 1.
+    /// Gets the fire resistance attribute definition. Whole numbers from 0 to 255, where 255 means immunity.
     /// </summary>
     public static AttributeDefinition FireResistance { get; } = new(new Guid("9AE4D80D-5706-48B9-AD11-EAC4FE088A81"), "Fire Resistance", string.Empty);
 
     /// <summary>
-    /// Gets the water resistance attribute definition. Value range from 0 to 1.
+    /// Gets the water resistance attribute definition. Whole numbers from 0 to 255, where 255 means immunity.
     /// </summary>
     public static AttributeDefinition WaterResistance { get; } = new(new Guid("3AF88672-D8DB-44E1-937A-7E6484134C39"), "Water Resistance", string.Empty);
 
     /// <summary>
-    /// Gets the earth resistance attribute definition. Value range from 0 to 1.
+    /// Gets the earth resistance attribute definition. Whole numbers from 0 to 255, where 255 means immunity.
     /// </summary>
     public static AttributeDefinition EarthResistance { get; } = new(new Guid("4470890F-00CE-44A6-BADB-203684B6014D"), "Earth Resistance", string.Empty);
 
     /// <summary>
-    /// Gets the wind resistance attribute definition. Value range from 0 to 1.
+    /// Gets the wind resistance attribute definition. Whole numbers from 0 to 255, where 255 means immunity.
     /// </summary>
     public static AttributeDefinition WindResistance { get; } = new(new Guid("03A29C46-7B7E-424D-8325-8390692570C3"), "Wind Resistance", string.Empty);
 
     /// <summary>
-    /// Gets the poison resistance attribute definition. Value range from 0 to 1.
+    /// Gets the poison resistance attribute definition. Whole numbers from 0 to 255, where 255 means immunity.
     /// </summary>
     public static AttributeDefinition PoisonResistance { get; } = new(new Guid("3D50D0B7-63A2-4DA9-8855-12173EAE6B39"), "Poison Resistance", string.Empty);
 
     /// <summary>
-    /// Gets the lightning resistance attribute definition. Value range from 0 to 1.
+    /// Gets the lightning resistance attribute definition. Whole numbers from 0 to 255, where 255 means immunity.
     /// </summary>
     public static AttributeDefinition LightningResistance { get; } = new(new Guid("3E339393-2D17-452E-81D9-3987947A407F"), "Lightning Resistance", string.Empty);
 
@@ -1446,6 +1502,35 @@ public class Stats
     public static AttributeDefinition CanFly { get; } = new(new Guid("EC34C673-84DE-4811-8962-CD2164A2248C"), "Requirement of the Icarus map.", "You can enter Icarus only with wings, dinorant, fenrir.");
 
     /// <summary>
+    /// Gets the hit shock chance attribute definition.
+    /// </summary>
+    public static AttributeDefinition HitShockChance { get; } = new(new Guid("049415D6-BFD5-4C0E-8CF1-41D6C41A2892"), "Hit Shock Chance", "The chance between 0 and 1 that a qualifying hit causes hit shock.");
+
+    /// <summary>
+    /// Gets the hit shock damage threshold attribute definition.
+    /// </summary>
+    public static AttributeDefinition HitShockDamageThreshold { get; } = new(new Guid("22F07E43-9A6A-4007-9EB4-D1B549F7FDC3"), "Hit Shock Damage Threshold", "The minimum damage required for a hit to cause hit shock.");
+
+    /// <summary>
+    /// Gets the shield ratio attribute definition.
+    /// </summary>
+    public static AttributeDefinition ShieldRatio { get; } = new(new Guid("7D2F9A1E-4C6B-48D3-A7F1-9E2C5B8D4A6F"), "Shield Ratio", "The ratio that defines how much of the hit damage goes to shield.")
+    {
+        MaximumValue = 1,
+    };
+
+    /// <summary>
+    /// Gets the over-shield burst damage ratio attribute definition.
+    /// </summary>
+    /// <remarks>The health damage ratio that when overcome triggers the shield burst effect.</remarks>
+    public static AttributeDefinition OverShieldBurstDamageRatio { get; } = new(new Guid("9A2D4F7C-B6E1-4A83-9D2F-1C7E5B3A8D4F"), "Over-shield Burst Damage Ratio", "The over-shield health damage ratio that triggers a shield burst effect to be displayed.");
+
+    /// <summary>
+    /// Gets the is uniria equipped attribute definition.
+    /// </summary>
+    public static AttributeDefinition IsUniriaEquipped { get; } = new(new Guid("68338496-A8C6-4884-B595-64390861E7E6"), "Is Uniria Equipped", string.Empty);
+
+    /// <summary>
     /// Gets the is dinorant equipped attribute definition.
     /// </summary>
     public static AttributeDefinition IsDinorantEquipped { get; } = new(new Guid("C52B5CA4-34BA-4E31-963B-E37089671C37"), "Is Dinorant Equipped", string.Empty);
@@ -1511,6 +1596,15 @@ public class Stats
     /// Gets the <see cref="NearbyPartyMemberCount"/> attribute which defines how many party members are nearby.
     /// </summary>
     public static AttributeDefinition NearbyPartyMemberCount { get; } = new(new Guid("585CB9C8-FA23-4995-ABA9-3327321A6F44"), "Nearby party member count", "Defines how many party members are currently nearby.");
+
+    /// <summary>
+    /// Gets the <see cref="CraftingBonusPercentage"/> attribute which defines the percentage points which are added to the success rate of item craftings, e.g. of the chaos machine.
+    /// </summary>
+    /// <remarks>
+    /// It can be defined globally (<see cref="GameConfiguration.GlobalBaseAttributeValues"/>), per map, per account or per character,
+    /// e.g. for an event or a premium subscription. A negative value decreases the success rate.
+    /// </remarks>
+    public static AttributeDefinition CraftingBonusPercentage { get; } = new(new Guid("A1B714D3-AF71-446A-8C8B-227FAB856D58"), "Crafting bonus percentage", "Defines the percentage points which are added to the success rate of item craftings, e.g. of the chaos machine. A negative value decreases it.");
 
     /// <summary>
     /// Gets the <see cref="SkillLevel"/> attribute which defines the level of a skill.

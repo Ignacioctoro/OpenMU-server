@@ -169,6 +169,11 @@ public static class ConfigurationCaptions
             return (GetTypeName(set) + ":ArmorSet", ((long)armorNumber << 32) | (uint)set.SetLevel, caption.Property.Name);
         }
 
+        if (caption.Owner is CashShopPackage package)
+        {
+            return (GetTypeName(package), package.PackageSequence, caption.Property.Name);
+        }
+
         var numberProperty = caption.Owner.GetType().GetProperty("Number");
         return numberProperty?.GetValue(caption.Owner) is { } number and (byte or short or int or long or ushort)
             ? (GetTypeName(caption.Owner), Convert.ToInt64(number, CultureInfo.InvariantCulture), caption.Property.Name)
@@ -182,8 +187,9 @@ public static class ConfigurationCaptions
     /// <returns>The owner type, neutral name and property, or <see langword="null"/> for other objects.</returns>
     internal static (string OwnerType, string NeutralText, string PropertyName)? GetNeutralNameKey(LocalizedCaption caption)
     {
-        return caption.Owner is ItemOptionDefinition or ItemLevelBonusTable or DropItemGroup or MiniGameChangeEvent
-            or MiniGameSpawnWave or WarpInfo or MagicEffectDefinition or MasterSkillRoot or SkillComboDefinition
+        var isSupportedOwner = caption.Owner is ItemOptionDefinition or ItemLevelBonusTable or DropItemGroup or MiniGameChangeEvent
+            or MiniGameSpawnWave or WarpInfo or MagicEffectDefinition or MasterSkillRoot or SkillComboDefinition;
+        return isSupportedOwner
             ? (GetTypeName(caption.Owner), caption.Value.ValueInNeutralLanguage, caption.Property.Name)
             : null;
     }

@@ -5,6 +5,7 @@ using System.Text.Json;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameServer.RemoteView;
+using MUnique.OpenMU.GameServer.RemoteView.World;
 using MUnique.OpenMU.Network;
 using MUnique.OpenMU.PlugIns;
 
@@ -27,6 +28,7 @@ internal sealed class CharacterProgressionInfoHandlerPlugIn : ISubPacketHandlerP
             return;
         }
 
+        BuffHudProtocol.EnableDetails((RemotePlayer)player);
         int level = (int)(player.Attributes?[Stats.Level] ?? 1);
         int masterLevel = (int)(player.Attributes?[Stats.MasterLevel] ?? 0);
         var attributes = new[] { Stats.BaseStrength, Stats.BaseAgility, Stats.BaseVitality, Stats.BaseEnergy, Stats.BaseLeadership };
@@ -52,6 +54,12 @@ internal sealed class CharacterProgressionInfoHandlerPlugIn : ISubPacketHandlerP
             MasterNext = Threshold(player.GameContext.MasterExperienceTable, masterLevel + 1),
         });
         await connection.SendAsync(WritePacket).ConfigureAwait(false);
+
+        // Buffs may have been restored before the client's first progression query arrived.
+        foreach (var effect in player.MagicEffectList.GetActiveEffectsSnapshot())
+        {
+            await DeActivateMagicEffectPlugIn.SendBuffHudDetailsAsync((RemotePlayer)player, effect).ConfigureAwait(false);
+        }
 
         int WritePacket()
         {

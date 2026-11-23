@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic;
 
+using System.Diagnostics.CodeAnalysis;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Attributes;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -34,6 +35,7 @@ public static class AttackableExtensions
         /// <summary>
         /// Gets a value indicating whether this instance is a summoned monster.
         /// </summary>
+        [SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1101:PrefixLocalCallsWithThis", Justification = "The receiver of an extension block can't be prefixed with 'this'.")]
         public bool IsSummonedMonster => attackable is Monster { SummonedBy: not null };
     }
 
@@ -69,7 +71,7 @@ public static class AttackableExtensions
     {
         if (!attacker.IsAttackSuccessfulTo(defender))
         {
-            return new HitInfo(0, 0, DamageAttributes.Undefined);
+            return new HitInfo(0, 0, DamageAttributes.Undefined, 0, 0, skill);
         }
 
         Player? attackerPlayer = attacker is AttackerSurrogate surrogate ? surrogate.Owner : (attacker is Player player ? player : null);
@@ -209,13 +211,19 @@ public static class AttackableExtensions
 
         dmg -= (int)(dmg * defender.Attributes[Stats.ArmorDamageDecrease]);
 
-        var attackerLevel = attacker is Player ? attacker.Attributes[Stats.TotalLevel] :
-            attacker is AttackerSurrogate ? attackerPlayer!.Attributes![Stats.Level] : attacker.Attributes[Stats.Level];
+        var attackerLevel = attacker switch
+        {
+            Player => attacker.Attributes[Stats.TotalLevel],
+            AttackerSurrogate => attackerPlayer!.Attributes![Stats.Level],
+            _ => attacker.Attributes[Stats.Level],
+        };
         var minLevelDmg = Math.Max(1, (int)attackerLevel / 10);
         if (dmg < minLevelDmg)
         {
             dmg = minLevelDmg;
         }
+
+        var petDamage = dmg;
 
         dmg = (int)(dmg * attacker.Attributes[Stats.AttackDamageIncrease]);
         if (dmg > 1)
@@ -284,8 +292,6 @@ public static class AttackableExtensions
 
         if (dmg > 0)
         {
-            // To-do: Ice arrow magic effect duration is reduced by 1s for every successful hit (dmg >0)
-            //        Sleep magic effect is canceled for successful hit (dmg > 0)
             if (isCombo)
             {
                 dmg += (int)attacker.Attributes[Stats.ComboBonus];
@@ -306,7 +312,7 @@ public static class AttackableExtensions
             }
         }
 
-        return defender.GetHitInfo((uint)dmg, attributes, attacker, (uint)manaToll, skill);
+        return defender.GetHitInfo((uint)dmg, attributes, attacker, (uint)manaToll, skill, (uint)petDamage);
     }
 
     /// <summary>
@@ -318,28 +324,29 @@ public static class AttackableExtensions
     /// <param name="attacker">The attacker.</param>
     /// <param name="manaToll">The mana reduction amount that is traded for damage (e.g. from Soul Barrier).</param>
     /// <param name="skill">The <paramref name="attacker"/>'s skill.</param>
+    /// <param name="petDamage">The pet damage.</param>
     /// <returns>The calculated hit info.</returns>
-    public static HitInfo GetHitInfo(this IAttackable defender, uint damage, DamageAttributes attributes, IAttacker attacker, uint manaToll = 0, SkillEntry? skill = null)
+    public static HitInfo GetHitInfo(this IAttackable defender, uint damage, DamageAttributes attributes, IAttacker attacker, uint manaToll = 0, SkillEntry? skill = null, uint petDamage = 0)
     {
-        var shieldBypass = Rand.NextRandomBool(attacker.Attributes[Stats.ShieldBypassChance]);
-        if (shieldBypass || defender.Attributes[Stats.CurrentShield] < 1)
-        {
-            return new HitInfo(damage, 0, attributes, manaToll);
-        }
+        var triggersHitShock = !attributes.HasFlag(DamageAttributes.Bleed) && defender.GetsHitShocked(damage);
 
         if (skill?.EnsureSkillAttributes(attacker.Attributes) is { } skillAttributes
             && Rand.NextRandomBool(skillAttributes[Stats.DragonSlasherShieldDamageChance]))
         {
-            var shieldDamage = defender.Attributes[Stats.CurrentShield] * skillAttributes[Stats.DragonSlasherShieldDamageRate];
-            return new HitInfo(damage, (uint)shieldDamage, attributes, manaToll);
+            var slasherShieldDamage = defender.Attributes[Stats.CurrentShield] * skillAttributes[Stats.DragonSlasherShieldDamageRate];
+            return new HitInfo(damage, (uint)slasherShieldDamage, attributes, manaToll, petDamage, skill, triggersHitShock);
         }
 
-        var shieldRatio = 0.90;
-        shieldRatio -= attacker.Attributes[Stats.ShieldDecreaseRateIncrease];
-        shieldRatio += defender.Attributes[Stats.ShieldRateIncrease];
+        var shieldBypass = Rand.NextRandomBool(attacker.Attributes[Stats.ShieldBypassChance]);
+        if (shieldBypass || defender.Attributes[Stats.CurrentShield] < 1)
+        {
+            return new HitInfo(damage, 0, attributes, manaToll, petDamage, skill, triggersHitShock);
+        }
+
+        var shieldRatio = defender.Attributes[Stats.ShieldRatio] - attacker.Attributes[Stats.ShieldDecreaseRateIncrease];
         shieldRatio = Math.Max(0, shieldRatio);
-        shieldRatio = Math.Min(1, shieldRatio);
-        return new HitInfo((uint)(damage * (1 - shieldRatio)), (uint)(damage * shieldRatio), attributes, manaToll);
+        var shieldDamage = (uint)(damage * shieldRatio);
+        return new HitInfo(damage - shieldDamage, shieldDamage, attributes, manaToll, petDamage, skill, triggersHitShock);
     }
 
     /// <summary>
@@ -410,7 +417,7 @@ public static class AttackableExtensions
     /// <param name="skillEntry">The skill entry.</param>
     /// <param name="hitInfo">The hit information.</param>
     /// <returns>The success of the appliance.</returns>
-    public static async ValueTask<bool> TryApplyElementalEffectsAsync(this IAttackable target, IAttacker attacker, SkillEntry skillEntry, HitInfo? hitInfo = null)
+    public static async ValueTask<bool> TryApplyElementalEffectsAsync(this IAttackable target, IAttacker attacker, SkillEntry skillEntry, HitInfo? hitInfo)
     {
         if (!target.IsAlive)
         {
@@ -422,6 +429,11 @@ public static class AttackableExtensions
             // The attack was blocked (e.g. guard NPC, safezone, or another attack restriction),
             // so no elemental effect may be applied.
             return false;
+        }
+
+        if (hitInfo.Value.SkillEntry is { } hitSkillEntry)
+        {
+            skillEntry = hitSkillEntry;
         }
 
         skillEntry.ThrowNotInitializedProperty(skillEntry.Skill is null, nameof(skillEntry.Skill));
@@ -1074,5 +1086,26 @@ public static class AttackableExtensions
         {
             return 0;
         }
+    }
+
+    /// <summary>
+    /// Whether the <paramref name="defender"/> (a <see cref="Player"/>) should be "hit-shocked".
+    /// This will cause a pain animation to be displayed on the client, interrupting other actions.
+    /// </summary>
+    /// <param name="defender">The defending player.</param>
+    /// <param name="damage">The damage caused.</param>
+    /// <returns><c>true</c> if the hit should shock the defender; <c>false</c> otherwise.</returns>
+    private static bool GetsHitShocked(this IAttackable defender, float damage)
+    {
+        if (defender is not Player
+            || defender.Attributes[Stats.IsUniriaEquipped] > 0
+            || defender.Attributes[Stats.IsDinorantEquipped] > 0
+            || defender.Attributes[Stats.IsHorseEquipped] > 0)
+        {
+            return false;
+        }
+
+        return damage >= defender.Attributes[Stats.HitShockDamageThreshold]
+            && Rand.NextRandomBool(defender.Attributes[Stats.HitShockChance]);
     }
 }

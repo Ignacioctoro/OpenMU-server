@@ -4,12 +4,26 @@
 
 namespace MUnique.OpenMU.GameServer;
 
+using System.Runtime.CompilerServices;
+using MUnique.OpenMU.GameServer.RemoteView;
+
 /// <summary>
 /// Broyal client extension for buff duration and voluntary cancellation.
 /// </summary>
 internal static class BuffHudProtocol
 {
     public const ushort EffectIdMarker = 0x8000;
+
+    private static readonly ConditionalWeakTable<RemotePlayer, object> _nativeClients = new();
+
+    /// <summary>Records the native client's existing progression query as support for its HUD extensions.</summary>
+    /// <param name="player">The requesting connection.</param>
+    internal static void EnableDetails(RemotePlayer player) => _nativeClients.GetValue(player, static _ => new object());
+
+    /// <summary>Determines whether this connection has requested the native progression protocol.</summary>
+    /// <param name="player">The receiving connection.</param>
+    /// <returns>Whether the native HUD metadata may be sent.</returns>
+    internal static bool SupportsDetails(RemotePlayer player) => _nativeClients.TryGetValue(player, out _);
 
     // Positive skill effects in the Season 6 configuration. Hostile effects,
     // consumables and event states must never be removed by this request.

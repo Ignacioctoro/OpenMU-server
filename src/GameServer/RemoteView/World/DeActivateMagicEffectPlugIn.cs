@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameServer.RemoteView.World;
 
 using System.Buffers.Binary;
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic;
@@ -56,52 +57,101 @@ public class DeActivateMagicEffectPlugIn : IActivateMagicEffectPlugIn, IDeactiva
         return this.SendMagicEffectStatusAsync(effect, affectedObject, false, TimeSpan.Zero);
     }
 
+    /// <summary>
+    /// Gets the connection to send an effect to, if the player is connected and the effect has a number which the client knows.
+    /// Each entry point checks this once before it sends.
+    /// </summary>
+    /// <param name="player">The player who gets the packet.</param>
+    /// <param name="effect">The effect.</param>
+    /// <param name="connection">The connection of the player.</param>
+    /// <returns><c>true</c>, if the effect can be sent.</returns>
+    internal static bool TryGetConnection(RemotePlayer player, MagicEffect effect, [NotNullWhen(true)] out IConnection? connection)
+    {
+        connection = player.Connection is { Connected: true } c && effect.Definition.Number > 0 ? c : null;
+        return connection is not null;
+    }
+
+    /// <summary>
+    /// Sends the short <see cref="MagicEffectStatus"/> of an effect to the player.
+    /// </summary>
+    /// <param name="connection">The connection of the player, from <see cref="TryGetConnection"/>.</param>
+    /// <param name="player">The player who gets the packet.</param>
+    /// <param name="effect">The effect.</param>
+    /// <param name="affectedObject">The object which has the effect.</param>
+    /// <param name="isActive">Whether the effect is active.</param>
+    /// <returns>The task.</returns>
+    internal static ValueTask SendShortMagicEffectStatusAsync(IConnection connection, RemotePlayer player, MagicEffect effect, IAttackable affectedObject, bool isActive)
+    {
+        return connection.SendMagicEffectStatusAsync(isActive, affectedObject.GetId(player), (byte)effect.Id);
+    }
+
+    /// <summary>
+    /// Sends the effect of a consumed item, for each of its power-ups of a kind which the client knows (<see cref="EffectTypeMapping"/>).
+    /// </summary>
+    /// <param name="connection">The connection of the player who has the effect.</param>
+    /// <param name="effect">The effect.</param>
+    /// <param name="duration">The duration which is sent.</param>
+    /// <returns><c>true</c>, if a packet was sent.</returns>
+    internal static async ValueTask<bool> SendEffectItemConsumptionAsync(IConnection connection, MagicEffect effect, TimeSpan duration)
+    {
+        bool effectWasSent = false;
+        foreach (var powerUpDefinition in effect.Definition.PowerUpDefinitions)
+        {
+            if (powerUpDefinition.TargetAttribute is { } targetAttribute
+                && EffectTypeMapping.TryGetValue(targetAttribute, out var effectType))
+            {
+                var origin = EffectItemConsumption.EffectOrigin.HalloweenAndCherryBlossomEvent; // Basically, all normal consumable items which add effects
+                var action = EffectItemConsumption.EffectAction.Add;
+                await connection.SendEffectItemConsumptionAsync(origin, effectType, action, (uint)duration.TotalSeconds, (byte)effect.Definition.Number).ConfigureAwait(false);
+                effectWasSent = true;
+            }
+        }
+
+        return effectWasSent;
+    }
+
     private async ValueTask SendMagicEffectStatusAsync(MagicEffect effect, IAttackable affectedObject, bool isActive, TimeSpan duration)
     {
-        if (!(this._player.Connection?.Connected ?? false)
-            || effect.Definition.Number <= 0)
+        if (!TryGetConnection(this._player, effect, out var connection))
         {
             return;
         }
 
-        bool effectWasSent = false;
-        var objectId = affectedObject.GetId(this._player);
-        if (isActive && affectedObject == this._player)
-        {
-            foreach (var powerUpDefinition in effect.Definition.PowerUpDefinitions)
-            {
-                if (powerUpDefinition.TargetAttribute is { } targetAttribute
-                    && EffectTypeMapping.TryGetValue(targetAttribute, out var effectType))
-                {
-                    var origin = EffectItemConsumption.EffectOrigin.HalloweenAndCherryBlossomEvent; // Basically, all normal consumable items which add effects
-                    var action = EffectItemConsumption.EffectAction.Add;
-                    await this._player.Connection.SendEffectItemConsumptionAsync(origin, effectType, action, (uint)duration.TotalSeconds, (byte)effect.Definition.Number).ConfigureAwait(false);
-                    effectWasSent = true;
-                }
-            }
-        }
-
+        bool effectWasSent = isActive
+            && affectedObject == this._player
+            && await SendEffectItemConsumptionAsync(connection, effect, duration).ConfigureAwait(false);
         if (!effectWasSent)
         {
-            await this._player.Connection.SendMagicEffectStatusAsync(isActive, objectId, (byte)effect.Id).ConfigureAwait(false);
+            await SendShortMagicEffectStatusAsync(connection, this._player, effect, affectedObject, isActive).ConfigureAwait(false);
         }
 
         if (isActive && affectedObject == this._player)
         {
-            await this.SendBuffHudDetailsAsync(effect).ConfigureAwait(false);
+            await SendBuffHudDetailsAsync(this._player, effect).ConfigureAwait(false);
         }
     }
 
-    private async ValueTask SendBuffHudDetailsAsync(MagicEffect effect)
+    /// <summary>
+    /// Preserves the MonoGame client's buff duration and cancellation metadata alongside the official effect packets.
+    /// </summary>
+    /// <param name="player">The owner receiving the metadata.</param>
+    /// <param name="effect">The effect being activated or updated.</param>
+    /// <returns>The send operation.</returns>
+    internal static async ValueTask SendBuffHudDetailsAsync(RemotePlayer player, MagicEffect effect)
     {
-        var connection = this._player.Connection;
-        if (connection is not { Connected: true })
+        if (!BuffHudProtocol.SupportsDetails(player) || !TryGetConnection(player, effect, out var connection))
         {
             return;
         }
 
         int WritePacket()
         {
+            // Read under the connection's output lock, after any preceding refresh or deactivation.
+            if (effect.IsDisposed || effect.IsDisposing || effect.TimeLeft <= TimeSpan.Zero)
+            {
+                return 0;
+            }
+
             const int length = 10;
             var data = connection.Output.GetSpan(length)[..length];
             data[0] = 0xC1;
@@ -110,7 +160,7 @@ public class DeActivateMagicEffectPlugIn : IActivateMagicEffectPlugIn, IDeactiva
             data[3] = 0xE8;
             data[4] = (byte)effect.Id;
             data[5] = BuffHudProtocol.CanCancel(effect.Id) ? (byte)1 : (byte)0;
-            BinaryPrimitives.WriteUInt32LittleEndian(data[6..], (uint)Math.Ceiling(effect.RemainingDuration.TotalSeconds));
+            BinaryPrimitives.WriteUInt32LittleEndian(data[6..], (uint)Math.Min(Math.Ceiling(effect.TimeLeft.TotalSeconds), uint.MaxValue));
             return length;
         }
 

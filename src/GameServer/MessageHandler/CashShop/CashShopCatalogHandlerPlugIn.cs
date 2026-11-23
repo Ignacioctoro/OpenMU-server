@@ -58,7 +58,7 @@ internal sealed class CashShopCatalogHandlerPlugIn : ISubPacketHandlerPlugIn
             Packages = packages.Skip((page - 1) * 9).Take(9).Select(p => new
             {
                 Sequence = p.PackageSequence,
-                Name = Limit(p.Name),
+                Name = Limit(p.Name.GetTranslation(player.Culture) ?? string.Empty),
                 Coin = (int)p.CoinType,
                 p.Price,
                 Bundle = p.IsBundle,
