@@ -31,7 +31,7 @@ public class CashShopExtendedPacketTests
     public void CashShopCatalogRequestExtended_PacketSizeValidation()
     {
         // Fixed-length packet validation
-        const int expectedLength = 13;
+        const int expectedLength = 17;
         var actualLength = CashShopCatalogRequestExtendedRef.Length;
 
         Assert.That(actualLength, Is.EqualTo(expectedLength),
@@ -48,6 +48,10 @@ public class CashShopExtendedPacketTests
         // Validate field 'Filter' boundary
         Assert.That(12 + 1, Is.LessThanOrEqualTo(expectedLength),
             "Field 'Filter' exceeds packet boundary");
+
+        // Validate field 'Category' boundary
+        Assert.That(13 + 4, Is.LessThanOrEqualTo(expectedLength),
+            "Field 'Category' exceeds packet boundary");
     }
 
     /// <summary>

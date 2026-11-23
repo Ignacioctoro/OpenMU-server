@@ -312,7 +312,9 @@ public class CashShopActions
                 return PurchaseResult.InvalidPriceOption;
             }
 
-            if (!package.IsForSale || products.Any(product => !CashShopProductDelivery.CanDeliver(player.GameContext, product)))
+            if (!package.IsForSale
+                || !(CashShopFeaturePlugIn.GetSettings(player.GameContext)?.Catalog ?? new CashShopCatalogSettings()).CanUse(player, package.CoinType)
+                || products.Any(product => !CashShopProductDelivery.CanDeliver(player.GameContext, product)))
             {
                 return PurchaseResult.NotForSale;
             }

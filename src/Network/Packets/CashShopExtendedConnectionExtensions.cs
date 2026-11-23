@@ -35,11 +35,12 @@ public static class ConnectionExtensions
     /// <param name="requestId">The request id.</param>
     /// <param name="page">One-based catalog page, clamped by the server.</param>
     /// <param name="filter">0 WCoinC, 1 WCoinP, 2 GoblinPoints, 255 all currencies.</param>
+    /// <param name="category">0 All, 1 DW, 2 DK, 3 Elf, 4 MG, 5 DL, 6 Summoner, 7 RF, 8 Extras, 9 Pets, 10 Seeds/Sockets, 11 Jewelry. Legacy 13-byte queries default to All.</param>
     /// <remarks>
     /// Is sent by the client when: The native client opens or pages its catalog while the server has allowed the cash shop.
     /// Causes reaction on server side: The server returns up to nine configured packages, including their price options and delivery availability. This request never purchases anything.
     /// </remarks>
-    public static async ValueTask SendCashShopCatalogRequestExtendedAsync(this IConnection? connection, uint @requestId, uint @page, byte @filter)
+    public static async ValueTask SendCashShopCatalogRequestExtendedAsync(this IConnection? connection, uint @requestId, uint @page, byte @filter, uint @category)
     {
         if (connection is null)
         {
@@ -53,6 +54,7 @@ public static class ConnectionExtensions
             packet.RequestId = @requestId;
             packet.Page = @page;
             packet.Filter = @filter;
+            packet.Category = @category;
 
             return packet.Header.Length;
         }
@@ -96,7 +98,7 @@ public static class ConnectionExtensions
     /// Sends a <see cref="CashShopCatalogSnapshotExtended" /> to this connection.
     /// </summary>
     /// <param name="connection">The connection.</param>
-    /// <param name="data">UTF-8 JSON with CharacterName, Request, Page, Pages, Filter and Packages. Packages contain Sequence, Name, Coin, Price, Bundle and Products. Product fields are Sequence, Option, Name, Group, Number, Level, Quantity, Price, Duration in seconds, and Available. Oversized pages return ErrorCode 1 rather than truncated options. Maximum total packet length 65535 bytes.</param>
+    /// <param name="data">UTF-8 JSON with CharacterName, Request, Page, Pages, Filter, Category, Currencies (Coin, Visible, Enabled) and Packages. Packages contain Sequence, Name, Coin, Price, Bundle and Products. Product fields are Sequence, Option, Name, Group, Number, Level, Quantity, Price, Duration in seconds, and Available. Oversized pages return ErrorCode 1 rather than truncated options. Maximum total packet length 65535 bytes.</param>
     /// <remarks>
     /// Is sent by the server when: The server handles a native catalog query for an open cash shop.
     /// Causes reaction on client side: The client matches Request and CharacterName, then displays the page. All purchases still use CashShopItemBuyRequest and authoritative server validation.

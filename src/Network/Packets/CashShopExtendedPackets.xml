@@ -5,13 +5,14 @@
   <Packets>
     <Packet>
       <HeaderType>C1HeaderWithSubCode</HeaderType><Code>D2</Code><SubCode>E0</SubCode>
-      <Name>CashShopCatalogRequestExtended</Name><Length>13</Length><Direction>ClientToServer</Direction>
+      <Name>CashShopCatalogRequestExtended</Name><Length>17</Length><Direction>ClientToServer</Direction>
       <SentWhen>The native client opens or pages its catalog while the server has allowed the cash shop.</SentWhen>
       <CausedReaction>The server returns up to nine configured packages, including their price options and delivery availability. This request never purchases anything.</CausedReaction>
       <Fields>
         <Field><Index>4</Index><Type>IntegerLittleEndian</Type><Name>RequestId</Name></Field>
         <Field><Index>8</Index><Type>IntegerLittleEndian</Type><Name>Page</Name><Description>One-based catalog page, clamped by the server.</Description></Field>
         <Field><Index>12</Index><Type>Byte</Type><Name>Filter</Name><Description>0 WCoinC, 1 WCoinP, 2 GoblinPoints, 255 all currencies.</Description></Field>
+        <Field><Index>13</Index><Type>IntegerLittleEndian</Type><Name>Category</Name><Description>0 All, 1 DW, 2 DK, 3 Elf, 4 MG, 5 DL, 6 Summoner, 7 RF, 8 Extras, 9 Pets, 10 Seeds/Sockets, 11 Jewelry. Legacy 13-byte queries default to All.</Description></Field>
       </Fields>
     </Packet>
     <Packet>
@@ -30,7 +31,7 @@
       <Name>CashShopCatalogSnapshotExtended</Name><Direction>ServerToClient</Direction>
       <SentWhen>The server handles a native catalog query for an open cash shop.</SentWhen>
       <CausedReaction>The client matches Request and CharacterName, then displays the page. All purchases still use CashShopItemBuyRequest and authoritative server validation.</CausedReaction>
-      <Fields><Field><Index>5</Index><Type>Binary</Type><Name>Data</Name><Description>UTF-8 JSON with CharacterName, Request, Page, Pages, Filter and Packages. Packages contain Sequence, Name, Coin, Price, Bundle and Products. Product fields are Sequence, Option, Name, Group, Number, Level, Quantity, Price, Duration in seconds, and Available. Oversized pages return ErrorCode 1 rather than truncated options. Maximum total packet length 65535 bytes.</Description></Field></Fields>
+      <Fields><Field><Index>5</Index><Type>Binary</Type><Name>Data</Name><Description>UTF-8 JSON with CharacterName, Request, Page, Pages, Filter, Category, Currencies (Coin, Visible, Enabled) and Packages. Packages contain Sequence, Name, Coin, Price, Bundle and Products. Product fields are Sequence, Option, Name, Group, Number, Level, Quantity, Price, Duration in seconds, and Available. Oversized pages return ErrorCode 1 rather than truncated options. Maximum total packet length 65535 bytes.</Description></Field></Fields>
     </Packet>
     <Packet>
       <HeaderType>C2HeaderWithSubCode</HeaderType><Code>D2</Code><SubCode>E1</SubCode>

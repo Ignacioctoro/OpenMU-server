@@ -69,7 +69,7 @@ public readonly struct CashShopCatalogRequestExtended
     /// <summary>
     /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
     /// </summary>
-    public static int Length => 13;
+    public static int Length => 17;
 
     /// <summary>
     /// Gets the header of this packet.
@@ -101,6 +101,15 @@ public readonly struct CashShopCatalogRequestExtended
     {
         get => this._data.Span[12];
         set => this._data.Span[12] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets 0 All, 1 DW, 2 DK, 3 Elf, 4 MG, 5 DL, 6 Summoner, 7 RF, 8 Extras, 9 Pets, 10 Seeds/Sockets, 11 Jewelry. Legacy 13-byte queries default to All.
+    /// </summary>
+    public uint Category
+    {
+        get => ReadUInt32LittleEndian(this._data.Span[13..]);
+        set => WriteUInt32LittleEndian(this._data.Span[13..], value);
     }
 
     /// <summary>
@@ -280,7 +289,7 @@ public readonly struct CashShopCatalogSnapshotExtended
     public C2HeaderWithSubCode Header => new (this._data);
 
     /// <summary>
-    /// Gets or sets uTF-8 JSON with CharacterName, Request, Page, Pages, Filter and Packages. Packages contain Sequence, Name, Coin, Price, Bundle and Products. Product fields are Sequence, Option, Name, Group, Number, Level, Quantity, Price, Duration in seconds, and Available. Oversized pages return ErrorCode 1 rather than truncated options. Maximum total packet length 65535 bytes.
+    /// Gets or sets uTF-8 JSON with CharacterName, Request, Page, Pages, Filter, Category, Currencies (Coin, Visible, Enabled) and Packages. Packages contain Sequence, Name, Coin, Price, Bundle and Products. Product fields are Sequence, Option, Name, Group, Number, Level, Quantity, Price, Duration in seconds, and Available. Oversized pages return ErrorCode 1 rather than truncated options. Maximum total packet length 65535 bytes.
     /// </summary>
     public Span<byte> Data
     {

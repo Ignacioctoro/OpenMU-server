@@ -164,7 +164,7 @@ public class CashShopActionsTest
     [Test]
     public async Task BuyBundleAsync()
     {
-        var player = await this.CreateOpenedCashShopPlayerAsync().ConfigureAwait(false);
+        var player = await this.CreateOpenedCashShopPlayerAsync(new CashShopSettings { Catalog = new CashShopCatalogSettings { GoblinPointsAccess = 1 } }).ConfigureAwait(false);
         player.Account!.GoblinPoints = 80;
 
         await this._actions.BuyAsync(player, BundlePackage, 0, CashShopCoinType.GoblinPoints).ConfigureAwait(false);
@@ -354,7 +354,7 @@ public class CashShopActionsTest
     [Test]
     public async Task GiftAsync()
     {
-        var player = await this.CreateOpenedCashShopPlayerAsync().ConfigureAwait(false);
+        var player = await this.CreateOpenedCashShopPlayerAsync(new CashShopSettings { Catalog = new CashShopCatalogSettings { GoblinPointsAccess = 1 } }).ConfigureAwait(false);
         player.Account!.GoblinPoints = 100;
         var recipientAccountId = await CreateRecipientAsync(player).ConfigureAwait(false);
 
@@ -488,7 +488,7 @@ public class CashShopActionsTest
     [Test]
     public async Task MaximumStorageItemsAsync()
     {
-        var player = await this.CreateOpenedCashShopPlayerAsync(new CashShopSettings { MaximumStorageItems = 2 }).ConfigureAwait(false);
+        var player = await this.CreateOpenedCashShopPlayerAsync(new CashShopSettings { MaximumStorageItems = 2, Catalog = new CashShopCatalogSettings { GoblinPointsAccess = 1 } }).ConfigureAwait(false);
         player.Account!.WCoinC = 1000;
         player.Account.GoblinPoints = 1000;
         await CreateRecipientAsync(player).ConfigureAwait(false);
@@ -640,6 +640,50 @@ public class CashShopActionsTest
         Assert.That(player.Inventory!.Items, Is.Empty);
         GetView(player).Verify(v => v.ShowBuyResultAsync(It.IsAny<CashShopBuyResult>()), Times.Never);
         GetView(player).Verify(v => v.ShowUseResultAsync(It.IsAny<CashShopUseResult>()), Times.Never);
+    }
+
+    /// <summary>Tests server enforcement even when a client directly sends a buy packet for a restricted currency.</summary>
+    /// <param name="access">The configured currency access.</param>
+    /// <param name="gameMaster">Whether the buyer is a game master.</param>
+    /// <param name="allowed">Whether the purchase is expected to succeed.</param>
+    [TestCase(0, false, false)]
+    [TestCase(0, true, false)]
+    [TestCase(1, false, true)]
+    [TestCase(2, false, false)]
+    [TestCase(2, true, true)]
+    public async Task CurrencyAccessIsEnforcedOnPurchaseAsync(int access, bool gameMaster, bool allowed)
+    {
+        var player = await this.CreateOpenedCashShopPlayerAsync(new CashShopSettings
+        {
+            Catalog = new CashShopCatalogSettings { WCoinCAccess = access },
+        }).ConfigureAwait(false);
+        player.SelectedCharacter!.CharacterStatus = gameMaster ? CharacterStatus.GameMaster : CharacterStatus.Normal;
+        player.Account!.WCoinC = 100;
+
+        await this._actions.BuyAsync(player, OptionsPackage, 11, CashShopCoinType.WCoinC).ConfigureAwait(false);
+
+        GetView(player).Verify(v => v.ShowBuyResultAsync(allowed ? CashShopBuyResult.Success : CashShopBuyResult.NotForSale), Times.Once);
+        Assert.That(player.Account.WCoinC, Is.EqualTo(allowed ? 50 : 100));
+        var storage = await player.PersistenceContext.GetCashShopStorageItemsAsync(player.Account.GetId()).ConfigureAwait(false);
+        Assert.That(storage.Count, Is.EqualTo(allowed ? 1 : 0));
+    }
+
+    /// <summary>Tests that default settings disable alternate currencies for purchases and gifts without deleting balances.</summary>
+    [Test]
+    public async Task DisabledCurrencyCannotBuyOrGiftAsync()
+    {
+        var player = await this.CreateOpenedCashShopPlayerAsync().ConfigureAwait(false);
+        player.Account!.GoblinPoints = 100;
+        var recipient = await CreateRecipientAsync(player).ConfigureAwait(false);
+
+        await this._actions.BuyAsync(player, BundlePackage, 0, CashShopCoinType.GoblinPoints).ConfigureAwait(false);
+        await this._actions.GiftAsync(player, BundlePackage, 0, CashShopCoinType.GoblinPoints, RecipientName, string.Empty).ConfigureAwait(false);
+
+        GetView(player).Verify(v => v.ShowBuyResultAsync(CashShopBuyResult.NotForSale), Times.Once);
+        GetView(player).Verify(v => v.ShowGiftResultAsync(CashShopGiftResult.NotForSale), Times.Once);
+        Assert.That(player.Account.GoblinPoints, Is.EqualTo(100));
+        Assert.That(await player.PersistenceContext.GetCashShopStorageItemsAsync(player.Account.GetId()).ConfigureAwait(false), Is.Empty);
+        Assert.That(await player.PersistenceContext.GetCashShopStorageItemsAsync(recipient).ConfigureAwait(false), Is.Empty);
     }
 
     private static Mock<ICashShopViewPlugIn> GetView(Player player)

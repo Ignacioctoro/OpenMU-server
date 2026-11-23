@@ -28,4 +28,7 @@ public class CashShopSettings
     /// 0 means unlimited.
     /// </summary>
     public int MaximumStorageItems { get; set; }
+
+    /// <summary>Gets or sets catalog access and optional package category overrides.</summary>
+    public CashShopCatalogSettings Catalog { get; set; } = new();
 }
