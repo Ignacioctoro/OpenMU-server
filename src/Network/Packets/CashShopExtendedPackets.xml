@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PacketDefinitions xmlns="http://www.munique.net/OpenMU/PacketDefinitions">
+  <Description>Read-only native cash shop metadata. The original S6 open, balance, buy, gift, storage and consume protocol is unchanged.</Description>
+  <Structures />
+  <Packets>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType><Code>D2</Code><SubCode>E0</SubCode>
+      <Name>CashShopCatalogRequestExtended</Name><Length>13</Length><Direction>ClientToServer</Direction>
+      <SentWhen>The native client opens or pages its catalog while the server has allowed the cash shop.</SentWhen>
+      <CausedReaction>The server returns up to nine configured packages, including their price options and delivery availability. This request never purchases anything.</CausedReaction>
+      <Fields>
+        <Field><Index>4</Index><Type>IntegerLittleEndian</Type><Name>RequestId</Name></Field>
+        <Field><Index>8</Index><Type>IntegerLittleEndian</Type><Name>Page</Name><Description>One-based catalog page, clamped by the server.</Description></Field>
+        <Field><Index>12</Index><Type>Byte</Type><Name>Filter</Name><Description>0 WCoinC, 1 WCoinP, 2 GoblinPoints, 255 all currencies.</Description></Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType><Code>D2</Code><SubCode>E1</SubCode>
+      <Name>CashShopProductRequestExtended</Name><Length>16</Length><Direction>ClientToServer</Direction>
+      <SentWhen>The client needs the name and preview of a storage product not present on the current catalog page.</SentWhen>
+      <CausedReaction>The server resolves the same product and price sequence pair used by the existing storage delivery action. Packages no longer for sale are included in this lookup.</CausedReaction>
+      <Fields>
+        <Field><Index>4</Index><Type>IntegerLittleEndian</Type><Name>RequestId</Name></Field>
+        <Field><Index>8</Index><Type>IntegerLittleEndian</Type><Name>Sequence</Name></Field>
+        <Field><Index>12</Index><Type>IntegerLittleEndian</Type><Name>Option</Name></Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C2HeaderWithSubCode</HeaderType><Code>D2</Code><SubCode>E0</SubCode>
+      <Name>CashShopCatalogSnapshotExtended</Name><Direction>ServerToClient</Direction>
+      <SentWhen>The server handles a native catalog query for an open cash shop.</SentWhen>
+      <CausedReaction>The client matches Request and CharacterName, then displays the page. All purchases still use CashShopItemBuyRequest and authoritative server validation.</CausedReaction>
+      <Fields><Field><Index>5</Index><Type>Binary</Type><Name>Data</Name><Description>UTF-8 JSON with CharacterName, Request, Page, Pages, Filter and Packages. Packages contain Sequence, Name, Coin, Price, Bundle and Products. Product fields are Sequence, Option, Name, Group, Number, Level, Quantity, Price, Duration in seconds, and Available. Oversized pages return ErrorCode 1 rather than truncated options. Maximum total packet length 65535 bytes.</Description></Field></Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C2HeaderWithSubCode</HeaderType><Code>D2</Code><SubCode>E1</SubCode>
+      <Name>CashShopProductSnapshotExtended</Name><Direction>ServerToClient</Direction>
+      <SentWhen>The server resolves a native product metadata query.</SentWhen>
+      <CausedReaction>The client matches Request to its open session and CharacterName, then updates the storage label. No inventory or coin changes occur.</CausedReaction>
+      <Fields><Field><Index>5</Index><Type>Binary</Type><Name>Data</Name><Description>UTF-8 JSON with CharacterName, Request, Sequence, Option and Product. Product has the catalog product fields, or null when not configured.</Description></Field></Fields>
+    </Packet>
+  </Packets>
+</PacketDefinitions>
