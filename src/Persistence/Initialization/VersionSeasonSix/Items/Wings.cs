@@ -203,7 +203,7 @@ public class Wings : WingsInitializerBase
         feather.MaximumItemLevel = 1;
         feather.Number = 52;
         feather.Group = 13;
-        feather.DropLevel = 120;
+        feather.DropLevel = 0;
         feather.Width = 1;
         feather.Height = 2;
         feather.Durability = 1;
