@@ -174,6 +174,58 @@ public class GensBattleZoneTest
         Assert.That(vanert.GensMember.Rank, Is.EqualTo(13), "Below 10000 points, the rank depends on the points only.");
     }
 
+    /// <summary>Gens contribution belongs to the owner when the Dark Raven makes the kill.</summary>
+    [Test]
+    public async Task RavenKillChangesOwnerContributionAsync()
+    {
+        var (killer, victim) = await CreateEnemiesAsync().ConfigureAwait(false);
+        var raven = new MUnique.OpenMU.GameLogic.Pet.AttackerSurrogate(killer, killer.Attributes!);
+        var before = killer.GensMember!.Contribution;
+
+        await this._plugIn.AttackableGotKilledAsync(victim, raven).ConfigureAwait(false);
+
+        Assert.That(killer.GensMember.Contribution, Is.EqualTo(before + 5));
+        Assert.That(victim.GensMember!.Contribution, Is.EqualTo(7));
+    }
+
+    /// <summary>The existing Gens rules protect allies only on configured battle maps.</summary>
+    [Test]
+    public async Task AlliesAreProtectedOnlyInTheBattleZoneAsync()
+    {
+        var (attacker, defender) = await CreateEnemiesAsync().ConfigureAwait(false);
+        var enemies = new CancelEventArgs();
+        this._plugIn.CheckAttack(attacker, defender, enemies);
+        Assert.That(enemies.Cancel, Is.False);
+
+        defender.GensMember!.Gens = GensType.Duprian;
+        var allies = new CancelEventArgs();
+        this._plugIn.CheckAttack(attacker, defender, allies);
+        Assert.That(allies.Cancel, Is.True);
+
+        GetConfiguration(attacker).BattleZoneMapNumbers.Clear();
+        var outside = new CancelEventArgs();
+        this._plugIn.CheckAttack(attacker, defender, outside);
+        Assert.That(outside.Cancel, Is.False);
+    }
+
+    /// <summary>Area skills and pets reach the common player damage restriction before applying damage.</summary>
+    [Test]
+    public async Task RavenCannotDamageAGensAllyAsync()
+    {
+        var (attacker, defender) = await CreateEnemiesAsync().ConfigureAwait(false);
+        defender.GensMember!.Gens = GensType.Duprian;
+        attacker.GameContext.PlugInManager.RegisterPlugInAtPlugInPoint<IPlayerAttackRestrictionPlugIn>(this._plugIn);
+        var raven = new MUnique.OpenMU.GameLogic.Pet.AttackerSurrogate(attacker, attacker.Attributes!);
+        var health = defender.Attributes![Stats.CurrentHealth];
+        Assert.That(defender.IsAttackBlockedBySafezone(raven), Is.False, "This test must reach the Gens damage restriction.");
+
+        var hit = await defender.AttackByAsync(raven, null, false).ConfigureAwait(false);
+
+        Assert.That(hit, Is.Null);
+        Assert.That(defender.Attributes[Stats.CurrentHealth], Is.EqualTo(health));
+    }
+
+
     private static GensConfiguration GetConfiguration(Player player)
     {
         return GensFeaturePlugIn.GetConfiguration(player.GameContext)!;

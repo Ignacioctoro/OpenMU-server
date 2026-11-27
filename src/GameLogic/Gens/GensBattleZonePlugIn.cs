@@ -18,8 +18,25 @@ using MUnique.OpenMU.PlugIns;
 [PlugIn]
 [Display(Name = nameof(PlugInResources.GensBattleZonePlugIn_Name), Description = nameof(PlugInResources.GensBattleZonePlugIn_Description), ResourceType = typeof(PlugInResources))]
 [Guid("A7C2E915-3B48-4F6D-8E21-6D9B0F4C5A83")]
-public class GensBattleZonePlugIn : IPlayerKillPenaltyExemptionPlugIn, IWarpGateEnteringPlugIn, IAttackableGotKilledPlugIn
+public class GensBattleZonePlugIn : IPlayerKillPenaltyExemptionPlugIn, IWarpGateEnteringPlugIn, IAttackableGotKilledPlugIn, IPlayerAttackRestrictionPlugIn
 {
+    /// <inheritdoc />
+    public void CheckAttack(Player attacker, Player defender, CancelEventArgs eventArgs)
+    {
+        if (attacker.DuelRoom is not null || defender.DuelRoom is not null
+            || GensFeaturePlugIn.GetConfiguration(attacker.GameContext) is not { } configuration
+            || attacker.CurrentMap is not { } map || map != defender.CurrentMap
+            || !configuration.IsBattleZone(map.Definition.Number))
+        {
+            return;
+        }
+        var family = attacker.GetGens();
+        if (family != GensType.None && family == defender.GetGens())
+        {
+            eventArgs.Cancel = true;
+        }
+    }
+
     /// <inheritdoc />
     public void CheckExemption(Player attacker, Player defender, PlayerKillPenaltyExemptionArgs eventArgs)
     {
@@ -49,7 +66,7 @@ public class GensBattleZonePlugIn : IPlayerKillPenaltyExemptionPlugIn, IWarpGate
     public async ValueTask AttackableGotKilledAsync(IAttackable killed, IAttacker? killer)
     {
         if (killed is not Player victim
-            || (killer as Player ?? (killer as Monster)?.SummonedBy) is not { } killerPlayer
+            || killer.GetResponsiblePlayer() is not { } killerPlayer
             || killerPlayer == victim
             || killerPlayer.DuelRoom is not null
             || GensFeaturePlugIn.GetConfiguration(victim.GameContext) is not { } configuration
